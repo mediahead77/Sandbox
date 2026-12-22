@@ -9,7 +9,7 @@
     <key>ProgramArguments</key>
     <array>
         <string>/bin/bash</string>
-        <string>/Users/timwittig/Documents/Tim/!_Claude/Scheduled/regular-check/buecherei-app/run.sh</string>
+        <string>/Users/timwittig/buecherei/buecherei-app/run.sh</string>
     </array>
 
     <!-- Jeden Sonntag um 09:00 Uhr, wie der bisherige Cowork-Zeitplan -->
@@ -31,8 +31,8 @@
     <false/>
 
     <key>StandardOutPath</key>
-    <string>/Users/timwittig/Documents/Tim/!_Claude/Scheduled/regular-check/buecherei-app/logs/launchd.log</string>
+    <string>/Users/timwittig/buecherei/buecherei-app/logs/launchd.log</string>
     <key>StandardErrorPath</key>
-    <string>/Users/timwittig/Documents/Tim/!_Claude/Scheduled/regular-check/buecherei-app/logs/launchd-error.log</string>
+    <string>/Users/timwittig/buecherei/buecherei-app/logs/launchd-error.log</string>
 </dict>
 </plist>

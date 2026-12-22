@@ -39,11 +39,10 @@ funktioniert seit macOS 15 (Sequoia) nicht mehr. Stattdessen:
    etwa eine Stunde nach dem Startversuch sichtbar.
 3. Mit dem Mac-Passwort bestaetigen.
 
-Oder im Terminal (EINFACHE Anfuehrungszeichen wegen des "!" im Pfad, siehe
-Abschnitt 1):
+Oder im Terminal:
 
 ```bash
-cd '/Users/timwittig/Documents/Tim/!_Claude/Scheduled/regular-check/buecherei-app'
+cd /Users/timwittig/buecherei/buecherei-app
 xattr -d com.apple.quarantine Buecherei-Check.command
 ```
 
@@ -56,17 +55,17 @@ chmod +x Buecherei-Check.command
 
 ## 1. Einmalig einrichten
 
-**Achtung Terminal-Falle:** Der Ordnername enthaelt ein "!" (in "!_Claude").
-In zsh/bash loest "!" in DOPPELTEN Anfuehrungszeichen eine History-Expansion
-aus ("event not found"). Deshalb unten EINFACHE Anfuehrungszeichen ('...')
-verwenden, nicht doppelte -- oder `cd /Users/timwittig/Documents/Tim/` tippen
-und dann TAB druecken, die Shell vervollstaendigt und escaped korrekt.
+**Ablageort:** Der Ordner darf nicht unter "Dokumente", "Schreibtisch" oder
+"Downloads" liegen. macOS blockiert dort sehr wahrscheinlich den Zugriff fuer
+launchd, der automatische Lauf scheitert dann mit "Operation not permitted".
+Erwartet wird `/Users/timwittig/buecherei/` mit `library_accounts.yaml` und dem
+Unterordner `buecherei-app/`.
 
 **Python-Version:** Das Skript laeuft ab Python 3.9 (auch mit dem
 macOS-System-Python). Pruefen mit `python3 --version`.
 
 ```bash
-cd '/Users/timwittig/Documents/Tim/!_Claude/Scheduled/regular-check/buecherei-app'
+cd /Users/timwittig/buecherei/buecherei-app
 
 # Virtuelle Umgebung (empfohlen, haelt Abhaengigkeiten sauber getrennt)
 python3 -m venv venv
