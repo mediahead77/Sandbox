@@ -65,7 +65,7 @@ SOON_DAYS = 7      # <= this many days left -> "bald faellig"
 class Loan:
     title: str
     due_date: date | None
-    renewable: bool
+    renewable: bool | None  # None = unknown, the portal check could not determine it
     renew_note: str = ""
     overdue: bool = False
 
@@ -322,8 +322,7 @@ def check_stuttgart(page, account: dict, debug: bool) -> AccountResult:
         result.loans.append(Loan(
             title=title,
             due_date=due,
-            renewable=True,  # unknown -- aDIS parsing not verified, see docstring
-            renew_note="(Verlaengerbarkeit fuer Stuttgart nicht zuverlaessig auslesbar -- Selektoren unverifiziert)",
+            renewable=None,  # unknown -- aDIS parsing not verified, see docstring
             overdue=due < date.today(),
         ))
 
@@ -429,7 +428,14 @@ def build_report(results: list[AccountResult]) -> str:
                 marker = "✅"
                 when = f"faellig am {date_str} (in {days_left} Tag(en))" if days_left is not None else "Faelligkeit unklar"
 
-            renew = "verlaengerbar" if loan.renewable else f"NICHT verlaengerbar ({loan.renew_note})" if loan.renew_note else "NICHT verlaengerbar"
+            if loan.renewable is None:
+                renew = "Verlaengerbarkeit unbekannt, bitte pruefen"
+            elif loan.renewable:
+                renew = "verlaengerbar"
+            elif loan.renew_note:
+                renew = f"NICHT verlaengerbar ({loan.renew_note})"
+            else:
+                renew = "NICHT verlaengerbar"
             lines.append(f"{marker} {loan.title} -- {when}, {renew}")
         lines.append("")
 

@@ -7,6 +7,6 @@
 
 smtp_server: smtp.gmail.com
 smtp_port: 587
-sender_email: "tim.wittig@gmail.com"
+sender_email: "deine.adresse@example.com"
 app_password: "xxxx xxxx xxxx xxxx"   # siehe README.md, Abschnitt "E-Mail einrichten"
-recipient_email: "tim.wittig@gmail.com"
+recipient_email: "deine.adresse@example.com"

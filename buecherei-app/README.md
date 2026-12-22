@@ -30,12 +30,28 @@ es venv, Pakete und Chromium selbst ein (einmalig, ein paar Minuten), danach
 laeuft der Check und `uebersicht.txt` oeffnet sich. Abschnitt 1 ist damit
 nur noch fuer manuelles Einrichten noetig.
 
-Falls macOS den Start blockiert ("kann nicht geoeffnet werden"): einmal
-Rechtsklick -> "Oeffnen", oder im Terminal:
+Falls macOS den Start blockiert: Der fruehere Trick Rechtsklick -> "Oeffnen"
+funktioniert seit macOS 15 (Sequoia) nicht mehr. Stattdessen:
+
+1. `Buecherei-Check.command` einmal doppelklicken und die Meldung schliessen.
+2. Systemeinstellungen > Datenschutz & Sicherheit oeffnen, nach unten zu
+   "Sicherheit" scrollen und "Dennoch oeffnen" klicken. Der Knopf ist nur
+   etwa eine Stunde nach dem Startversuch sichtbar.
+3. Mit dem Mac-Passwort bestaetigen.
+
+Oder im Terminal (EINFACHE Anfuehrungszeichen wegen des "!" im Pfad, siehe
+Abschnitt 1):
+
+```bash
+cd '/Users/timwittig/Documents/Tim/!_Claude/Scheduled/regular-check/buecherei-app'
+xattr -d com.apple.quarantine Buecherei-Check.command
+```
+
+"No such xattr" heisst nur, dass die Datei nicht in Quarantaene war. Meldet
+macOS dagegen fehlende Zugriffsrechte, fehlt das Ausfuehrungsrecht:
 
 ```bash
 chmod +x Buecherei-Check.command
-xattr -d com.apple.quarantine Buecherei-Check.command
 ```
 
 ## 1. Einmalig einrichten
@@ -80,7 +96,18 @@ Wenn das gut aussieht, einmal ohne `--dry-run` laufen lassen:
 python3 buecherei_check.py --debug
 ```
 
+Die Report-Logik laesst sich ohne Portale und Zugangsdaten mit erfundenen
+Daten testen:
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
 ## 3. Wo finde ich das Ergebnis?
+
+Bei Stuttgart steht hinter jedem Titel "Verlaengerbarkeit unbekannt, bitte
+pruefen": Das Skript kann sie dort nicht auslesen, also bitte im Portal
+nachsehen.
 
 Standardmaessig (kein Flag noetig): `uebersicht.txt` in diesem Ordner wird
 bei jedem Lauf ueberschrieben und zeigt immer nur den aktuellsten Stand --
@@ -144,6 +171,7 @@ wie die neue Seite aussieht.
 - `buecherei_check.py` -- das eigentliche Skript
 - `uebersicht.txt` -- wird beim ersten Lauf erzeugt, danach jedes Mal
   ueberschrieben; das ist die eigentliche "Ansicht"
+- `tests/` -- Tests mit erfundenen Daten (kein Login, kein Netz)
 - `requirements.txt` -- Python-Abhaengigkeiten
 - `email_config.example.yaml` -- optional, nur falls du `--email` nutzen willst
 - `run.sh` -- Wrapper, den launchd aufruft (aktiviert venv, loggt)
