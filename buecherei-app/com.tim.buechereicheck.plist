@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.tim.buechereicheck</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>/Users/timwittig/buecherei/buecherei-app/run.sh</string>
+    </array>
+
+    <!-- Jeden Sonntag um 09:00 Uhr, wie der bisherige Cowork-Zeitplan -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Weekday</key>
+        <integer>0</integer>
+        <key>Hour</key>
+        <integer>9</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+    </dict>
+
+    <!-- RunAtLoad=false: NICHT bei jedem Login/launchctl load laufen.
+         Verpasste Termine: War der Mac im Ruhezustand, holt launchd den Lauf
+         beim Aufwachen nach (mehrere verpasste werden zu einem). War der Mac
+         AUSGESCHALTET, entfaellt der Lauf ersatzlos. -->
+    <key>RunAtLoad</key>
+    <false/>
+
+    <key>StandardOutPath</key>
+    <string>/Users/timwittig/buecherei/buecherei-app/logs/launchd.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/timwittig/buecherei/buecherei-app/logs/launchd-error.log</string>
+</dict>
+</plist>
