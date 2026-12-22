@@ -145,6 +145,13 @@ Laeuft danach jeden Sonntag um 09:00 Uhr. Verpasste Termine:
   `sudo pmset repeat wakeorpoweron U 08:55:00` einen Start/Aufwecken kurz
   vorher planen.
 
+Der automatische Lauf zeigt eine Mac-Mitteilung, wenn etwas ueberfaellig oder
+in den naechsten 14 Tagen faellig ist, wenn ein Konto nicht geprueft werden
+konnte oder wenn das Skript abstuerzt. Ist alles in Ordnung, kommt keine. Die
+14 Tage decken zwei Sonntagslaeufe ab, falls einer ausfaellt. Startet der Lauf
+gar nicht erst (Mac aus, Zeitplan blockiert), kommt auch keine Mitteilung.
+Erscheint nie eine: Systemeinstellungen > Mitteilungen > "Skripteditor" pruefen.
+
 Logs liegen in `buecherei-app/logs/` -- ein Log pro Monat plus die
 launchd-eigenen Out-/Error-Logs.
 

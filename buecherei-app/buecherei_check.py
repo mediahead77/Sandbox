@@ -41,6 +41,7 @@ from __future__ import annotations
 import argparse
 import re
 import smtplib
+import subprocess
 import sys
 import traceback
 from dataclasses import dataclass, field
@@ -59,6 +60,7 @@ OVERVIEW_FILE = SCRIPT_DIR / "uebersicht.txt"
 
 URGENT_DAYS = 3   # <= this many days left (and not yet overdue) -> urgent
 SOON_DAYS = 7      # <= this many days left -> "bald faellig"
+NOTIFY_DAYS = 14   # two weekly runs, so one missed run doesn't swallow the warning
 
 
 @dataclass
@@ -443,6 +445,61 @@ def build_report(results: list[AccountResult]) -> str:
     return "\n".join(lines)
 
 
+def build_notification(results: list[AccountResult]) -> tuple[str, str] | None:
+    """Return (title, body) for a macOS notification, or None if nothing needs attention."""
+    today = date.today()
+    overdue_total = due_total = 0
+    parts = []
+    problem = False
+
+    for r in results:
+        if r.error:
+            problem = True
+            parts.append(f"{r.account_name}: nicht geprüft")
+            continue
+        overdue = [l for l in r.loans if l.overdue]
+        unclear = [l for l in r.loans if not l.overdue and l.due_date is None]
+        due = [
+            l.due_date for l in r.loans
+            if not l.overdue and l.due_date and (l.due_date - today).days <= NOTIFY_DAYS
+        ]
+        overdue_total += len(overdue)
+        due_total += len(due)
+        if overdue:
+            parts.append(f"{r.account_name}: {len(overdue)} überfällig")
+        if due:
+            parts.append(f"{r.account_name}: {len(due)} fällig ab {min(due).strftime('%d.%m.')}")
+        if unclear:
+            problem = True
+            parts.append(f"{r.account_name}: {len(unclear)} mit unklarem Datum")
+
+    if not parts:
+        return None
+    if overdue_total:
+        title = f"Bücherei: {overdue_total} überfällig"
+    elif due_total:
+        title = f"Bücherei: {due_total} bald fällig"
+    else:
+        title = "Bücherei: bitte prüfen"
+    if problem and (overdue_total or due_total):
+        title += ", Prüfung unvollständig"
+    return title, "; ".join(parts)
+
+
+def send_notification(title: str, body: str) -> None:
+    """Show a macOS notification. Text goes in as arguments, never as AppleScript code."""
+    subprocess.run(
+        [
+            "osascript",
+            "-e", "on run argv",
+            "-e", "display notification (item 2 of argv) with title (item 1 of argv)",
+            "-e", "end run",
+            title, body,
+        ],
+        check=True, timeout=30,
+    )
+
+
 def send_email(report_text: str, config: dict) -> None:
     msg = MIMEText(report_text, _charset="utf-8")
     msg["Subject"] = f"Buecherei-Check {date.today().strftime('%d.%m.%Y')}"
@@ -467,6 +524,7 @@ def main() -> int:
     parser.add_argument("--debug", action="store_true", help="Run browser visibly and save screenshots to debug_screenshots/")
     parser.add_argument("--dry-run", action="store_true", help="Only print the report -- don't write the overview file or send email")
     parser.add_argument("--email", action="store_true", help="Also send the report by email (needs email_config.yaml). Off by default -- the overview file is the primary output.")
+    parser.add_argument("--notify", action="store_true", help=f"Show a macOS notification if loans are overdue or due within {NOTIFY_DAYS} days, or if an account could not be checked")
     args = parser.parse_args()
 
     results = run_checks(debug=args.debug)
@@ -480,6 +538,15 @@ def main() -> int:
 
     write_overview(report)
     print(f"\nUebersicht aktualisiert: {OVERVIEW_FILE}")
+
+    if args.notify:
+        notification = build_notification(results)
+        if notification:
+            try:
+                send_notification(*notification)
+                print("Mitteilung gesendet.")
+            except (OSError, subprocess.SubprocessError) as exc:
+                print(f"FEHLER: Mitteilung nicht gesendet: {exc}", file=sys.stderr)
 
     if args.email:
         try:

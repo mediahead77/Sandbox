@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import os
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 from datetime import date, timedelta
 from pathlib import Path
@@ -91,6 +95,76 @@ class ReportTest(FixedDateTestCase):
         self.assertIn("Nicht alle Konten konnten geprueft werden", report)
         self.assertNotIn("Kein Buch ist ueberfaellig", report)
         self.assertNotIn("Keine ausgeliehenen Medien", report)
+
+
+class NotificationTest(FixedDateTestCase):
+    def notification(self, *loans, error=None):
+        return bc.build_notification([bc.AccountResult("Testkonto", KOHA, list(loans), error)])
+
+    def test_silent_when_nothing_needs_attention(self):
+        self.assertIsNone(self.notification())
+        self.assertIsNone(self.notification(loan(15)))
+
+    def test_due_within_two_weekly_runs(self):
+        self.assertEqual(
+            self.notification(loan(14), loan(13), loan(15)),
+            ("Bücherei: 2 bald fällig", "Testkonto: 2 fällig ab 23.03."),
+        )
+
+    def test_overdue(self):
+        self.assertEqual(
+            self.notification(loan(-1), loan(5)),
+            ("Bücherei: 1 überfällig", "Testkonto: 1 überfällig; Testkonto: 1 fällig ab 15.03."),
+        )
+
+    def test_failed_account(self):
+        self.assertEqual(
+            self.notification(error="Login fehlgeschlagen"),
+            ("Bücherei: bitte prüfen", "Testkonto: nicht geprüft"),
+        )
+
+    def test_failed_account_next_to_due_loans(self):
+        title, body = bc.build_notification([
+            bc.AccountResult("A", KOHA, [loan(5)]),
+            bc.AccountResult("B", KOHA, error="Fehler"),
+        ])
+        self.assertEqual(title, "Bücherei: 1 bald fällig, Prüfung unvollständig")
+        self.assertEqual(body, "A: 1 fällig ab 15.03.; B: nicht geprüft")
+
+    def test_unclear_due_date(self):
+        title, body = self.notification(bc.Loan("Testbuch", None, True))
+        self.assertEqual(title, "Bücherei: bitte prüfen")
+        self.assertIn("1 mit unklarem Datum", body)
+
+    def test_text_is_passed_as_arguments(self):
+        with mock.patch.object(bc.subprocess, "run") as run:
+            bc.send_notification('Titel "x"', "Text")
+        self.assertEqual(run.call_args.args[0][-2:], ['Titel "x"', "Text"])
+
+
+class RunScriptTest(unittest.TestCase):
+    def run_script(self, exit_code):
+        """Run run.sh with stand-ins for python3 and osascript."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copy(Path(bc.__file__).with_name("run.sh"), root)
+            (root / "bin").mkdir()
+            for name, code in (("python3", exit_code), ("osascript", 0)):
+                stub = root / "bin" / name
+                stub.write_text(f'#!/bin/bash\necho "$@" > "{root}/{name}.args"\nexit {code}\n')
+                stub.chmod(0o755)
+            env = {**os.environ, "PATH": f"{root / 'bin'}:{os.environ['PATH']}"}
+            status = subprocess.run(["bash", str(root / "run.sh")], env=env).returncode
+            return status, (root / "python3.args").read_text(), (root / "osascript.args").exists()
+
+    def test_success_leaves_notifying_to_the_script(self):
+        status, args, notified = self.run_script(0)
+        self.assertEqual((status, notified), (0, False))
+        self.assertIn("--notify", args)
+
+    def test_crash_is_notified_and_keeps_exit_code(self):
+        status, _, notified = self.run_script(3)
+        self.assertEqual((status, notified), (3, True))
 
 
 class StuttgartParserTest(FixedDateTestCase):
