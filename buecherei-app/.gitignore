@@ -7,4 +7,5 @@ venv/
 logs/
 debug_screenshots/
 uebersicht.txt
+letzter_vollstaendiger_lauf.txt
 __pycache__/
