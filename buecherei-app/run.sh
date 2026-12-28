@@ -16,7 +16,10 @@ fi
 LOG="logs/$(date +%Y-%m).log"
 STATUS=0
 echo "=== Lauf gestartet: $(date) ===" >> "$LOG"
-python3 buecherei_check.py --notify >> "$LOG" 2>&1 || STATUS=$?
+# caffeinate haelt den Mac moeglichst wach, solange der Check laeuft.
+# --skip-if-complete: Der Termin um 18 Uhr tut nur etwas, wenn heute noch kein
+# Lauf alle Konten geprueft hat.
+caffeinate -i -s -u python3 buecherei_check.py --notify --skip-if-complete >> "$LOG" 2>&1 || STATUS=$?
 echo "=== Lauf beendet: $(date), Exit-Code $STATUS ===" >> "$LOG"
 
 # Ein Absturz soll nicht unbemerkt bleiben.

@@ -142,9 +142,49 @@ class NotificationTest(FixedDateTestCase):
         self.assertEqual(run.call_args.args[0][-2:], ['Titel "x"', "Text"])
 
 
+class SkipIfCompleteTest(FixedDateTestCase):
+    def setUp(self):
+        super().setUp()
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        for name in ("LAST_COMPLETE_FILE", "OVERVIEW_FILE"):
+            patcher = mock.patch.object(bc, name, Path(tmp.name) / name)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def run_main(self, *args, error=None):
+        """Run main() with one made-up account; return whether it was checked."""
+        results = [bc.AccountResult("Testkonto", KOHA, error=error)]
+        with mock.patch.object(bc, "run_checks", return_value=results) as run_checks, \
+                mock.patch.object(sys, "argv", ["buecherei_check.py", *args]), \
+                mock.patch("builtins.print"):
+            self.assertEqual(bc.main(), 0)
+        return run_checks.called
+
+    def test_second_run_is_skipped_after_a_complete_one(self):
+        self.assertTrue(self.run_main("--skip-if-complete"))
+        self.assertFalse(self.run_main("--skip-if-complete"))
+
+    def test_second_run_repeats_an_incomplete_one(self):
+        self.assertTrue(self.run_main("--skip-if-complete", error="Fehler"))
+        self.assertTrue(self.run_main("--skip-if-complete"))
+
+    def test_complete_run_on_another_day_does_not_count(self):
+        bc.LAST_COMPLETE_FILE.write_text("2026-03-09", encoding="utf-8")
+        self.assertTrue(self.run_main("--skip-if-complete"))
+
+    def test_manual_run_is_never_skipped(self):
+        self.assertTrue(self.run_main())
+        self.assertTrue(self.run_main())
+
+    def test_dry_run_does_not_count_as_complete(self):
+        self.run_main("--dry-run")
+        self.assertFalse(bc.completed_today())
+
+
 class RunScriptTest(unittest.TestCase):
     def run_script(self, exit_code):
-        """Run run.sh with stand-ins for python3 and osascript."""
+        """Run run.sh with stand-ins for python3, osascript and caffeinate."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             shutil.copy(Path(bc.__file__).with_name("run.sh"), root)
@@ -153,6 +193,9 @@ class RunScriptTest(unittest.TestCase):
                 stub = root / "bin" / name
                 stub.write_text(f'#!/bin/bash\necho "$@" > "{root}/{name}.args"\nexit {code}\n')
                 stub.chmod(0o755)
+            caffeinate = root / "bin" / "caffeinate"
+            caffeinate.write_text('#!/bin/bash\nwhile [[ "$1" == -* ]]; do shift; done\nexec "$@"\n')
+            caffeinate.chmod(0o755)
             env = {**os.environ, "PATH": f"{root / 'bin'}:{os.environ['PATH']}"}
             status = subprocess.run(["bash", str(root / "run.sh")], env=env).returncode
             return status, (root / "python3.args").read_text(), (root / "osascript.args").exists()
@@ -161,6 +204,7 @@ class RunScriptTest(unittest.TestCase):
         status, args, notified = self.run_script(0)
         self.assertEqual((status, notified), (0, False))
         self.assertIn("--notify", args)
+        self.assertIn("--skip-if-complete", args)
 
     def test_crash_is_notified_and_keeps_exit_code(self):
         status, _, notified = self.run_script(3)

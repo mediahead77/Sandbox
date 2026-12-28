@@ -134,7 +134,12 @@ cp com.tim.buechereicheck.plist ~/Library/LaunchAgents/
 launchctl load ~/Library/LaunchAgents/com.tim.buechereicheck.plist
 ```
 
-Laeuft danach jeden Sonntag um 09:00 Uhr. Verpasste Termine:
+Laeuft danach jeden Sonntag um 09:00 Uhr. Konnten dabei nicht alle Konten
+geprueft werden, folgt um 18:00 Uhr ein zweiter Versuch; sonst tut der zweite
+Termin nichts. Waehrend des Checks haelt `caffeinate` den Mac moeglichst wach.
+Bei geschlossenem Deckel im Akkubetrieb reicht das wahrscheinlich nicht.
+
+Verpasste Termine:
 
 - Mac war im **Ruhezustand** (Deckel zu): launchd holt den Lauf beim
   naechsten Aufwachen nach. Mehrere verpasste Termine werden zu einem Lauf
@@ -181,6 +186,6 @@ wie die neue Seite aussieht.
 - `requirements.txt` -- Python-Abhaengigkeiten
 - `email_config.example.yaml` -- optional, nur falls du `--email` nutzen willst
 - `run.sh` -- Wrapper, den launchd aufruft (aktiviert venv, loggt)
-- `com.tim.buechereicheck.plist` -- launchd-Zeitplan (Sonntag 09:00)
+- `com.tim.buechereicheck.plist` -- launchd-Zeitplan (Sonntag 09:00, Nachholtermin 18:00)
 - `../library_accounts.yaml` -- deine bestehende Zugangsdaten-Datei (liegt
   eine Ebene hoeher, wird wiederverwendet, nichts Neues anzulegen)

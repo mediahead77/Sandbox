@@ -57,6 +57,7 @@ ACCOUNTS_FILE = SCRIPT_DIR.parent / "library_accounts.yaml"
 EMAIL_CONFIG_FILE = SCRIPT_DIR / "email_config.yaml"
 DEBUG_DIR = SCRIPT_DIR / "debug_screenshots"
 OVERVIEW_FILE = SCRIPT_DIR / "uebersicht.txt"
+LAST_COMPLETE_FILE = SCRIPT_DIR / "letzter_vollstaendiger_lauf.txt"
 
 URGENT_DAYS = 3   # <= this many days left (and not yet overdue) -> urgent
 SOON_DAYS = 7      # <= this many days left -> "bald faellig"
@@ -519,13 +520,31 @@ def write_overview(report_text: str) -> None:
     OVERVIEW_FILE.write_text(report_text, encoding="utf-8")
 
 
+def record_if_complete(results: list[AccountResult]) -> None:
+    """Remember today's date if every account was checked without an error."""
+    if results and not any(r.error for r in results):
+        LAST_COMPLETE_FILE.write_text(date.today().isoformat(), encoding="utf-8")
+
+
+def completed_today() -> bool:
+    try:
+        return LAST_COMPLETE_FILE.read_text(encoding="utf-8").strip() == date.today().isoformat()
+    except FileNotFoundError:
+        return False
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Buecherei-Check (standalone, no AI agent)")
     parser.add_argument("--debug", action="store_true", help="Run browser visibly and save screenshots to debug_screenshots/")
     parser.add_argument("--dry-run", action="store_true", help="Only print the report -- don't write the overview file or send email")
     parser.add_argument("--email", action="store_true", help="Also send the report by email (needs email_config.yaml). Off by default -- the overview file is the primary output.")
     parser.add_argument("--notify", action="store_true", help=f"Show a macOS notification if loans are overdue or due within {NOTIFY_DAYS} days, or if an account could not be checked")
+    parser.add_argument("--skip-if-complete", action="store_true", help="Do nothing if all accounts were already checked without errors today")
     args = parser.parse_args()
+
+    if args.skip_if_complete and completed_today():
+        print("Heute wurden schon alle Konten geprueft -- nichts zu tun.")
+        return 0
 
     results = run_checks(debug=args.debug)
     report = build_report(results)
@@ -538,6 +557,7 @@ def main() -> int:
 
     write_overview(report)
     print(f"\nUebersicht aktualisiert: {OVERVIEW_FILE}")
+    record_if_complete(results)
 
     if args.notify:
         notification = build_notification(results)

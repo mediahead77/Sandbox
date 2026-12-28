@@ -12,16 +12,28 @@
         <string>/Users/timwittig/buecherei/buecherei-app/run.sh</string>
     </array>
 
-    <!-- Jeden Sonntag um 09:00 Uhr, wie der bisherige Cowork-Zeitplan -->
+    <!-- Jeden Sonntag um 09:00 Uhr. 18:00 Uhr ist der Nachholtermin: run.sh
+         beendet sich dann sofort, wenn an dem Tag schon alle Konten ohne
+         Fehler geprueft wurden. -->
     <key>StartCalendarInterval</key>
-    <dict>
-        <key>Weekday</key>
-        <integer>0</integer>
-        <key>Hour</key>
-        <integer>9</integer>
-        <key>Minute</key>
-        <integer>0</integer>
-    </dict>
+    <array>
+        <dict>
+            <key>Weekday</key>
+            <integer>0</integer>
+            <key>Hour</key>
+            <integer>9</integer>
+            <key>Minute</key>
+            <integer>0</integer>
+        </dict>
+        <dict>
+            <key>Weekday</key>
+            <integer>0</integer>
+            <key>Hour</key>
+            <integer>18</integer>
+            <key>Minute</key>
+            <integer>0</integer>
+        </dict>
+    </array>
 
     <!-- RunAtLoad=false: NICHT bei jedem Login/launchctl load laufen.
          Verpasste Termine: War der Mac im Ruhezustand, holt launchd den Lauf
